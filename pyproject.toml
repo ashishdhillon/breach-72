@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "breach-72"
+version = "0.1.0"
+description = "Turn a personal data breach into a 72-hour clock, a checklist and draft notices, for DPDP Rule 7"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ashish Dhillon" }]
+keywords = ["dpdp", "breach", "incident-response", "privacy", "india", "privacy-engineering"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Security",
+]
+
+[project.urls]
+Homepage = "https://github.com/ashishdhillon/breach-72"
+Learn = "https://nightowlschool.com"
+
+[project.scripts]
+breach-72 = "breach_72.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+addopts = "--doctest-modules"
+testpaths = ["tests", "src"]
