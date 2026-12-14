@@ -77,6 +77,10 @@ class BreachCase:
 
     def __post_init__(self):
         parse_time(self.became_aware_at)
+        if self.occurred_at:
+            parse_time(self.occurred_at)
+        if self.extension_until:
+            parse_time(self.extension_until)
 
     # ---- the clock -------------------------------------------------------
     @property
@@ -130,7 +134,7 @@ class BreachCase:
         {'affected': 3, 'notified': 1, 'failed': 1, 'pending': 1, 'channels': {'email': 1, 'sms': 1}}
         """
         latest: dict = {}
-        for i in sorted(self.intimations, key=lambda x: x["at"]):
+        for i in sorted(self.intimations, key=lambda x: parse_time(x["at"])):
             latest[i["principal"]] = i
         notified = sum(1 for i in latest.values() if i["ok"])
         failed = sum(1 for i in latest.values() if not i["ok"])
@@ -163,7 +167,7 @@ class BreachCase:
             due, kind = None, "as soon as possible"
             if key in self.internal_hours:
                 due = self.aware + timedelta(hours=self.internal_hours[key])
-                kind = "internal target"
+                kind = "internal target (not a legal limit)"
             elif key == "board_report":
                 due, kind = self.board_report_deadline(), "legal deadline"
             elif key == "cert_in":
@@ -204,7 +208,16 @@ class BreachCase:
 
     @classmethod
     def from_json(cls, text: str) -> "BreachCase":
-        return cls(**json.loads(text))
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"invalid breach case JSON: {exc.msg}") from exc
+        if not isinstance(data, dict):
+            raise ValueError("invalid breach case JSON: expected an object")
+        try:
+            return cls(**data)
+        except TypeError as exc:
+            raise ValueError(f"invalid breach case fields: {exc}") from exc
 
     def save(self, path: str) -> None:
         with open(path, "w", encoding="utf-8") as f:
@@ -212,5 +225,8 @@ class BreachCase:
 
     @classmethod
     def load(cls, path: str) -> "BreachCase":
-        with open(path, encoding="utf-8") as f:
-            return cls.from_json(f.read())
+        try:
+            with open(path, encoding="utf-8") as f:
+                return cls.from_json(f.read())
+        except OSError as exc:
+            raise ValueError(f"could not read breach case file {path!r}: {exc.strerror or exc}") from exc

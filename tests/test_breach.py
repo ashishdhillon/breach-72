@@ -119,3 +119,33 @@ def test_cli_flow(tmp_path, capsys):
     assert "left to file" in out and "done" in out
     assert main(["draft", f, "principal"]) == 0
     assert "Important notice" in capsys.readouterr().out
+
+
+def test_deadline_across_month_and_year_end():
+    c1 = BreachCase("B2", "2026-12-30T10:00:00+05:30")
+    assert c1.board_report_deadline() == parse_time("2027-01-02T10:00:00+05:30")
+    c2 = BreachCase("B3", "2027-02-27T18:00:00+05:30")
+    assert c2.board_report_deadline() == parse_time("2027-03-02T18:00:00+05:30")
+
+
+def test_mixed_timezones_in_now_and_intimations():
+    c = BreachCase("B4", "2027-06-01T09:00:00+05:30", affected_count=1)
+    # 03:30 UTC == 09:00 IST, so 04:30 UTC is 1h after awareness
+    assert c.time_left("2027-06-01T04:30:00Z") == timedelta(hours=71)
+    c.record_intimation("u1", "email", "2027-06-01T05:00:00Z", ok=False)  # 10:30 IST
+    c.record_intimation("u1", "sms", "2027-06-01T11:00:00+05:30", ok=True)  # later
+    assert c.intimation_summary()["notified"] == 1
+
+
+def test_corrupted_save_file_gives_clear_error(tmp_path, capsys):
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not valid json", encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid breach case JSON"):
+        BreachCase.load(str(bad))
+    assert main(["status", str(bad)]) == 2
+    err = capsys.readouterr().err
+    assert "error:" in err and "Traceback" not in err
+
+    missing = tmp_path / "missing.json"
+    assert main(["status", str(missing)]) == 2
+    assert "error:" in capsys.readouterr().err
