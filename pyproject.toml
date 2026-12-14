@@ -19,7 +19,6 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/ashishdhillon/breach-72"
-Learn = "https://nightowlschool.com"
 
 [project.scripts]
 breach-72 = "breach_72.__main__:main"
