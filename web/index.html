@@ -1,0 +1,1356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>breach-72 — Interactive DPDP Rule 7 Clock &amp; Notice Builder</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0f4c81;
+      --accent-hover: #0a365c;
+      --accent-soft: #e0f2fe;
+      --ok-bg: #dcfce7;
+      --ok-ink: #14532d;
+      --ok-border: #86efac;
+      --warn-bg: #fef3c7;
+      --warn-ink: #78350f;
+      --warn-border: #fcd34d;
+      --err-bg: #fee2e2;
+      --err-ink: #7f1d1d;
+      --err-border: #fca5a5;
+      --na-bg: #e2e8f0;
+      --na-ink: #334155;
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+    a { color: var(--accent); }
+    a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 1.4rem 1.25rem 3rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.1rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid var(--border);
+    }
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: clamp(1.45rem, 2.7vw, 1.95rem);
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 68ch;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .pill-privacy {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+    .notice-bar {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border: 1px solid var(--warn-border);
+      border-radius: var(--radius);
+      padding: 0.7rem 0.95rem;
+      font-size: 0.88rem;
+      margin-bottom: 1.15rem;
+    }
+    .clock-banner {
+      border-radius: var(--radius);
+      padding: 1rem 1.2rem;
+      border: 2px solid var(--accent);
+      background: var(--surface);
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .clock-banner.is-overdue {
+      border-color: #dc2626;
+      background: var(--err-bg);
+      color: var(--err-ink);
+    }
+    .clock-banner.is-soon {
+      border-color: #d97706;
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+    }
+    .clock-main {
+      font-size: clamp(1.25rem, 2.4vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .clock-meta {
+      font-size: 0.88rem;
+      margin-top: 0.2rem;
+    }
+    .clock-targets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .target-chip {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.7rem;
+      font-size: 0.8rem;
+    }
+    .target-chip strong { display: block; font-size: 0.84rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+    @media (min-width: 960px) {
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.2rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.06rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.44rem 0.78rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { background: var(--surface-alt); border-color: #94a3b8; }
+    button.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    button.primary:hover { background: var(--accent-hover); }
+    button.preset-btn { background: var(--accent-soft); color: var(--accent-hover); border-color: #bae6fd; }
+    button.preset-btn:hover { background: #bae6fd; }
+    button.tab-btn[aria-selected="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+    @media (min-width: 600px) {
+      .form-grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 0.25rem;
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    input[type="text"], input[type="number"], input[type="datetime-local"], select, textarea {
+      width: 100%;
+      padding: 0.48rem 0.62rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      color: var(--ink);
+      background: #ffffff;
+    }
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+      font-family: inherit;
+    }
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem 0.85rem;
+      margin: 0.85rem 0 0;
+    }
+    legend {
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 0 0.35rem;
+    }
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      margin-top: 0.4rem;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .check-label input { width: 1rem; height: 1rem; accent-color: var(--accent); }
+    .milestone-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .milestone-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      display: flex;
+      gap: 0.65rem;
+      align-items: flex-start;
+      background: var(--surface);
+    }
+    .milestone-item.state-done { background: #f0fdf4; border-color: var(--ok-border); }
+    .milestone-item.state-overdue { background: #fef2f2; border-color: var(--err-border); }
+    .milestone-item.state-due-soon { background: #fffbeb; border-color: var(--warn-border); }
+    .milestone-item.state-na { background: var(--surface-alt); opacity: 0.75; }
+    .milestone-item input[type="checkbox"] {
+      margin-top: 0.25rem;
+      width: 1.05rem;
+      height: 1.05rem;
+      accent-color: var(--accent);
+    }
+    .ms-body { flex: 1; min-width: 0; }
+    .ms-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.4rem;
+      align-items: center;
+    }
+    .ms-title { font-weight: 600; font-size: 0.9rem; }
+    .ms-sub { font-size: 0.8rem; color: var(--muted); margin-top: 0.2rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.14rem 0.5rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .b-done { background: var(--ok-bg); color: var(--ok-ink); }
+    .b-overdue { background: var(--err-bg); color: var(--err-ink); }
+    .b-due-soon { background: var(--warn-bg); color: var(--warn-ink); }
+    .b-open { background: var(--accent-soft); color: var(--accent-hover); }
+    .b-na { background: var(--na-bg); color: var(--na-ink); }
+    .draft-box {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 290px;
+      margin-top: 0.75rem;
+    }
+    mark.to-fill {
+      background: #fde047;
+      color: #422006;
+      padding: 0.05rem 0.22rem;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .status-msg {
+      font-size: 0.84rem;
+      color: var(--ok-ink);
+      font-weight: 600;
+    }
+    .missing-bar {
+      margin-top: 0.55rem;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>breach-72 — Rule 7 Clock &amp; Notice Builder</h1>
+        <p class="subtitle">
+          Interactive 72-hour DPDP Rules 2025 (Rule 7) breach timeline, 7-milestone checklist, and plain-language DRAFT notice generator with CLI-compatible <code>case.json</code> export. Helps you check, track, and prepare incident response steps.
+        </p>
+      </div>
+      <div class="badges">
+        <span class="pill pill-privacy">Runs locally in your browser; nothing is sent anywhere.</span>
+        <a class="pill no-print" href="https://github.com/ashishdhillon/breach-72" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </div>
+    </header>
+
+    <div class="notice-bar" role="note">
+      <strong>Notice:</strong> This is an engineering tool, not legal advice. Check the Act and Rules text and talk to a privacy or legal professional before relying on it. All sample cases use fictional test data only.
+    </div>
+
+    <section id="clock-banner" class="clock-banner" aria-live="polite">
+      <div>
+        <div id="clock-headline" class="clock-main">72h 0m left to file the detailed report with the Board</div>
+        <div id="clock-subline" class="clock-meta"></div>
+      </div>
+      <div id="clock-targets" class="clock-targets"></div>
+    </section>
+
+    <div class="btn-row no-print" style="margin-bottom:1rem;" role="group" aria-label="Case presets and JSON import/export">
+      <button type="button" class="preset-btn" id="preset-sample">Load fictional S3 sample</button>
+      <button type="button" class="preset-btn" id="preset-certin">Load CERT-In + extension sample</button>
+      <button type="button" id="preset-blank">Reset blank case (INC-2027-001)</button>
+      <button type="button" class="primary" id="download-json-btn">Download case.json</button>
+      <button type="button" id="import-json-btn">Import case.json</button>
+      <input type="file" id="import-file-input" accept="application/json,.json" hidden>
+      <span id="io-status" class="status-msg" role="status" aria-live="polite"></span>
+    </div>
+
+    <main class="grid grid-2">
+      <div class="grid">
+        <section class="card" aria-labelledby="clock-setup-heading">
+          <h2 id="clock-setup-heading">1. Incident Clock &amp; Options</h2>
+          <div class="form-grid form-grid-2">
+            <div>
+              <label class="field-label" for="case-id">Case ID</label>
+              <input type="text" id="case-id" value="INC-2027-001">
+            </div>
+            <div>
+              <label class="field-label" for="tz-offset">Timezone offset</label>
+              <select id="tz-offset">
+                <option value="+05:30" selected>+05:30 (IST — India)</option>
+                <option value="+00:00">+00:00 (UTC)</option>
+                <option value="-05:00">-05:00 (EST)</option>
+                <option value="-08:00">-08:00 (PST)</option>
+                <option value="+08:00">+08:00 (SGT)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="aware-dt">Became aware at <span class="hint">(local to offset)</span></label>
+              <input type="datetime-local" id="aware-dt">
+            </div>
+            <div>
+              <label class="field-label" for="now-dt">Reference "Now" time <span class="hint">(or live)</span></label>
+              <input type="datetime-local" id="now-dt">
+            </div>
+          </div>
+
+          <div class="check-row">
+            <label class="check-label" for="live-now-toggle">
+              <input type="checkbox" id="live-now-toggle">
+              <span>Use live browser clock for "Now"</span>
+            </label>
+            <label class="check-label" for="cert-in-toggle">
+              <input type="checkbox" id="cert-in-toggle">
+              <span>CERT-In 6-hour rule applicable (separate from DPDP)</span>
+            </label>
+          </div>
+
+          <fieldset>
+            <legend>Optional Board Extension &amp; Internal Targets</legend>
+            <div class="form-grid form-grid-2">
+              <div>
+                <label class="field-label" for="ext-dt">Board extension until <span class="hint">(optional)</span></label>
+                <input type="datetime-local" id="ext-dt">
+              </div>
+              <div>
+                <label class="field-label" for="occurred-dt">Occurred at <span class="hint">(optional)</span></label>
+                <input type="datetime-local" id="occurred-dt">
+              </div>
+              <div>
+                <label class="field-label" for="target-board-initial">Initial Board target (hours) <span class="hint">— internal target, not a legal limit</span></label>
+                <input type="number" id="target-board-initial" min="1" max="72" value="4">
+              </div>
+              <div>
+                <label class="field-label" for="target-principals">Principals target (hours) <span class="hint">— internal target, not a legal limit</span></label>
+                <input type="number" id="target-principals" min="1" max="72" value="24">
+              </div>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="card" aria-labelledby="checklist-heading">
+          <h2 id="checklist-heading">
+            <span>2. 7-Milestone Checklist</span>
+            <button type="button" id="copy-status-btn" class="no-print">Copy CLI status text</button>
+          </h2>
+          <p class="hint" style="margin:0 0 0.65rem;">
+            Check off milestones as completed (recorded as timestamped events in <code>case.json</code>). The 4h and 24h targets are internal tool targets, not legal limits.
+          </p>
+          <ul id="milestone-list" class="milestone-list" aria-live="polite"></ul>
+        </section>
+
+        <section class="card" aria-labelledby="details-heading">
+          <h2 id="details-heading">3. Case Details (Populates Draft Notices)</h2>
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="f-nature">Nature of the breach</label>
+              <input type="text" id="f-nature" placeholder="e.g. Misconfigured object storage bucket exposing signup records">
+            </div>
+            <div class="form-grid form-grid-2">
+              <div>
+                <label class="field-label" for="f-extent">Extent (scope &amp; data types)</label>
+                <input type="text" id="f-extent" placeholder="e.g. About 1,200 users: names and email addresses">
+              </div>
+              <div>
+                <label class="field-label" for="f-affected">Affected count <span class="hint">(optional integer)</span></label>
+                <input type="number" id="f-affected" min="0" placeholder="e.g. 1200">
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="f-location">Location / systems affected</label>
+              <input type="text" id="f-location" placeholder="e.g. ap-south-1 signup-exports cloud bucket">
+            </div>
+            <div>
+              <label class="field-label" for="f-impact">Likely impact (for Board notices)</label>
+              <input type="text" id="f-impact" placeholder="e.g. Targeted phishing risk; no payment or password data exposed">
+            </div>
+            <div>
+              <label class="field-label" for="f-consequences">Likely consequences for affected people (plain language)</label>
+              <input type="text" id="f-consequences" placeholder="e.g. You may receive phishing emails pretending to be from us">
+            </div>
+            <div>
+              <label class="field-label" for="f-mitigation">Mitigation steps taken / proposed <span class="hint">(one per line)</span></label>
+              <textarea id="f-mitigation" placeholder="Locked public bucket access&#10;Rotated service credentials"></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="f-protective">Protective steps for affected people <span class="hint">(one per line)</span></label>
+              <textarea id="f-protective" placeholder="Ignore unexpected emails asking for OTPs or passwords"></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="f-contact">Business contact for questions</label>
+              <input type="text" id="f-contact" placeholder="e.g. Privacy Desk, test@example.com">
+            </div>
+            <div>
+              <label class="field-label" for="f-cause">Cause findings (for 72h Board report)</label>
+              <input type="text" id="f-cause" placeholder="e.g. Deployment script removed bucket policy; no malicious actor found">
+            </div>
+            <div>
+              <label class="field-label" for="f-remedial">Remedial measures to prevent recurrence <span class="hint">(one per line)</span></label>
+              <textarea id="f-remedial" placeholder="Enforce organization-wide block-public-access policy in CI"></textarea>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="drafts-heading">
+        <h2 id="drafts-heading">4. Live DRAFT Notices</h2>
+        <div class="btn-row" role="tablist" aria-label="Notice draft selector">
+          <button type="button" class="tab-btn" role="tab" id="tab-principal" data-tab="principal" aria-selected="true">Principal (Rule 7(1))</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-board-initial" data-tab="board-initial" aria-selected="false">Board Initial (Rule 7(2)(a))</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-board-report" data-tab="board-report" aria-selected="false">Board 72h Report (Rule 7(2)(b))</button>
+        </div>
+
+        <div id="missing-bar" class="missing-bar" aria-live="polite"></div>
+        <div id="draft-preview" class="draft-box" aria-live="polite"></div>
+
+        <div class="btn-row no-print" style="margin-top:0.75rem;">
+          <button type="button" class="primary" id="copy-draft-btn">Copy active draft</button>
+          <button type="button" id="print-btn">Print / Save PDF</button>
+          <span id="copy-status" class="status-msg" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Runs locally in your browser; nothing is sent anywhere. Zero cookies, zero analytics, zero network calls.</span>
+      <span>MIT License · <a href="https://github.com/ashishdhillon/breach-72" target="_blank" rel="noopener noreferrer">ashishdhillon/breach-72</a></span>
+    </footer>
+  </div>
+
+  <script id="breach72-engine">
+/* BREACH72_ENGINE_START */
+(function (root) {
+  "use strict";
+
+  const BOARD_REPORT_HOURS = 72;
+  const CERT_IN_HOURS = 6;
+
+  const MILESTONES = {
+    contain: ["Contain the breach and preserve logs", "Rule 6 (safeguards, logs)"],
+    assess: ["Establish nature, extent, timing, location and likely impact", "Rule 7(2)"],
+    board_initial: ["Tell the Data Protection Board what happened, without delay", "Rule 7(2)(a)"],
+    principals: ["Tell each affected person, without delay", "Rule 7(1)"],
+    cert_in: ["Report to CERT-In if the incident type is covered (separate from DPDP)", "CERT-In Directions, 2022"],
+    board_report: ["File the detailed report with the Board within 72 hours", "Rule 7(2)(b)"],
+    review: ["Record remedial measures to prevent recurrence", "Rule 7(2)(b)"]
+  };
+  const ORDER = ["contain", "assess", "board_initial", "principals", "cert_in", "board_report", "review"];
+  const HEADER = "DRAFT: review with your privacy or legal contact before sending.\n";
+
+  const _ISO_TZ_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})$/;
+
+  function parseTime(value) {
+    if (value && typeof value === "object" && typeof value.ms === "number" && typeof value.offsetMinutes === "number") {
+      return value;
+    }
+    if (typeof value !== "string") {
+      throw new Error("time must include a timezone, e.g. 2026-12-10T09:30:00+05:30");
+    }
+    const m = _ISO_TZ_RE.exec(value.trim());
+    if (!m) {
+      throw new Error("time must include a timezone, e.g. 2026-12-10T09:30:00+05:30");
+    }
+    const year = parseInt(m[1], 10);
+    const month = parseInt(m[2], 10);
+    const day = parseInt(m[3], 10);
+    const hour = parseInt(m[4], 10);
+    const minute = parseInt(m[5], 10);
+    const second = m[6] ? parseInt(m[6], 10) : 0;
+    const frac = m[7] ? parseInt(m[7].slice(0, 3).padEnd(3, "0"), 10) : 0;
+    let offsetMinutes = 0;
+    if (m[8] !== "Z") {
+      const sign = m[8][0] === "-" ? -1 : 1;
+      const oh = parseInt(m[8].slice(1, 3), 10);
+      const om = parseInt(m[8].slice(4, 6), 10);
+      offsetMinutes = sign * (oh * 60 + om);
+    }
+    const utcMs = Date.UTC(year, month - 1, day, hour, minute, second, frac) - offsetMinutes * 60000;
+    return { ms: utcMs, offsetMinutes: offsetMinutes };
+  }
+
+  function addHours(t, hours) {
+    return { ms: t.ms + hours * 3600000, offsetMinutes: t.offsetMinutes };
+  }
+
+  function _pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function fmt(t) {
+    const dt = parseTime(t);
+    const shifted = new Date(dt.ms + dt.offsetMinutes * 60000);
+    const y = shifted.getUTCFullYear();
+    const mo = _pad2(shifted.getUTCMonth() + 1);
+    const d = _pad2(shifted.getUTCDate());
+    const hh = _pad2(shifted.getUTCHours());
+    const mm = _pad2(shifted.getUTCMinutes());
+    const sign = dt.offsetMinutes < 0 ? "-" : "+";
+    const absMin = Math.abs(dt.offsetMinutes);
+    const oh = _pad2(Math.floor(absMin / 60));
+    const om = _pad2(absMin % 60);
+    return `${y}-${mo}-${d} ${hh}:${mm} ${sign}${oh}${om}`;
+  }
+
+  function toIso(t) {
+    const dt = parseTime(t);
+    const shifted = new Date(dt.ms + dt.offsetMinutes * 60000);
+    const y = shifted.getUTCFullYear();
+    const mo = _pad2(shifted.getUTCMonth() + 1);
+    const d = _pad2(shifted.getUTCDate());
+    const hh = _pad2(shifted.getUTCHours());
+    const mm = _pad2(shifted.getUTCMinutes());
+    const ss = _pad2(shifted.getUTCSeconds());
+    const sign = dt.offsetMinutes < 0 ? "-" : "+";
+    const absMin = Math.abs(dt.offsetMinutes);
+    const oh = _pad2(Math.floor(absMin / 60));
+    const om = _pad2(absMin % 60);
+    return `${y}-${mo}-${d}T${hh}:${mm}:${ss}${sign}${oh}:${om}`;
+  }
+
+  function normalizeCase(raw) {
+    const c = Object.assign({
+      case_id: "INC-2027-001",
+      became_aware_at: "",
+      nature: "",
+      occurred_at: "",
+      location: "",
+      extent: "",
+      affected_count: null,
+      likely_impact: "",
+      data_categories: [],
+      consequences_for_principals: "",
+      mitigation: [],
+      protective_steps: [],
+      contact: "",
+      cause_findings: "",
+      remedial_measures: [],
+      cert_in_applicable: false,
+      extension_until: "",
+      internal_hours: { board_initial: 4, principals: 24 },
+      events: [],
+      intimations: []
+    }, raw || {});
+    parseTime(c.became_aware_at);
+    if (c.occurred_at) parseTime(c.occurred_at);
+    if (c.extension_until) parseTime(c.extension_until);
+    return c;
+  }
+
+  function boardReportDeadline(c) {
+    if (c.extension_until) return parseTime(c.extension_until);
+    return addHours(parseTime(c.became_aware_at), BOARD_REPORT_HOURS);
+  }
+
+  function timeLeftMs(c, now) {
+    return boardReportDeadline(c).ms - parseTime(now).ms;
+  }
+
+  function doneAt(c, milestone) {
+    let best = null;
+    for (const e of (c.events || [])) {
+      if (e.milestone === milestone) {
+        const t = parseTime(e.at);
+        if (!best || t.ms < best.ms) best = t;
+      }
+    }
+    return best;
+  }
+
+  function timeline(c) {
+    return (c.events || []).slice().sort((a, b) => parseTime(a.at).ms - parseTime(b.at).ms);
+  }
+
+  function intimationSummary(c) {
+    const sorted = (c.intimations || []).slice().sort((a, b) => parseTime(a.at).ms - parseTime(b.at).ms);
+    const latest = new Map();
+    for (const item of sorted) {
+      latest.set(item.principal, item);
+    }
+    let notified = 0;
+    let failed = 0;
+    const channels = {};
+    for (const item of latest.values()) {
+      if (item.ok) notified++;
+      else failed++;
+      channels[item.channel] = (channels[item.channel] || 0) + 1;
+    }
+    const affected = c.affected_count !== null && c.affected_count !== undefined ? c.affected_count : latest.size;
+    return {
+      affected: affected,
+      notified: notified,
+      failed: failed,
+      pending: Math.max(affected - notified - failed, 0),
+      channels: channels
+    };
+  }
+
+  function checklist(c, now) {
+    const nowT = parseTime(now);
+    const aware = parseTime(c.became_aware_at);
+    const ih = c.internal_hours || {};
+    const rows = [];
+    for (const key of ORDER) {
+      const [label, rule] = MILESTONES[key];
+      if (key === "cert_in" && !c.cert_in_applicable) {
+        rows.push({ key, label, rule, due: null, due_fmt: null, kind: "n/a", state: "n/a", done_at: null });
+        continue;
+      }
+      let due = null;
+      let kind = "as soon as possible";
+      if (Object.prototype.hasOwnProperty.call(ih, key)) {
+        due = addHours(aware, ih[key]);
+        kind = "internal target (not a legal limit)";
+      } else if (key === "board_report") {
+        due = boardReportDeadline(c);
+        kind = "legal deadline";
+      } else if (key === "cert_in") {
+        due = addHours(aware, CERT_IN_HOURS);
+        kind = "CERT-In deadline";
+      }
+      const done = doneAt(c, key);
+      let state;
+      if (done) {
+        state = "done";
+      } else if (due && nowT.ms > due.ms) {
+        state = "overdue";
+      } else if (due && (due.ms - nowT.ms) <= 6 * 3600000) {
+        state = "due soon";
+      } else {
+        state = "open";
+      }
+      rows.push({
+        key,
+        label,
+        rule,
+        due: due,
+        due_fmt: due ? fmt(due) : null,
+        kind,
+        state,
+        done_at: done ? fmt(done) : null
+      });
+    }
+    return rows;
+  }
+
+  function statusText(c, now) {
+    const leftSec = Math.trunc(timeLeftMs(c, now) / 1000);
+    let head;
+    if (timeLeftMs(c, now) >= 0) {
+      const h = Math.floor(leftSec / 3600);
+      const rem = leftSec % 3600;
+      head = `${h}h ${Math.floor(rem / 60)}m left to file the detailed report with the Board`;
+    } else {
+      const overSec = Math.trunc(-timeLeftMs(c, now) / 1000);
+      const h = Math.floor(overSec / 3600);
+      const rem = overSec % 3600;
+      head = `OVERDUE by ${h}h ${Math.floor(rem / 60)}m: ask the Board in writing about an extension`;
+    }
+    const lines = [
+      `Case ${c.case_id}: aware at ${fmt(c.became_aware_at)}`,
+      head,
+      `Deadline: ${fmt(boardReportDeadline(c))}`,
+      ""
+    ];
+    for (const r of checklist(c, now)) {
+      const dueStr = r.due_fmt || "-";
+      lines.push(`[${r.state.padEnd(8, " ")}] ${r.label}  (${r.rule}; ${r.kind}: ${dueStr})`);
+    }
+    return lines.join("\n");
+  }
+
+  function _val(value, label) {
+    if (Array.isArray(value)) {
+      value = value.map((v) => String(v)).filter((v) => v.trim()).join("; ");
+    }
+    if (typeof value === "string") value = value.trim();
+    return value ? value : `[TO FILL: ${label}]`;
+  }
+
+  function _bullets(items, label) {
+    const cleaned = (items || []).map((i) => String(i).trim()).filter(Boolean);
+    if (cleaned.length === 0) return `- [TO FILL: ${label}]`;
+    return cleaned.map((i) => `- ${i}`).join("\n");
+  }
+
+  function _when(c) {
+    if (c.occurred_at) return fmt(c.occurred_at);
+    return "[TO FILL: when the breach happened]";
+  }
+
+  function _hasValue(v) {
+    if (Array.isArray(v)) return v.length > 0;
+    return Boolean(v);
+  }
+
+  function missingForPrincipal(c) {
+    const pairs = [
+      ["nature", c.nature], ["occurred_at", c.occurred_at], ["extent", c.extent],
+      ["consequences_for_principals", c.consequences_for_principals],
+      ["mitigation", c.mitigation], ["protective_steps", c.protective_steps],
+      ["contact", c.contact]
+    ];
+    return pairs.filter(([, v]) => !_hasValue(v)).map(([k]) => k);
+  }
+
+  function missingForBoardInitial(c) {
+    const pairs = [
+      ["nature", c.nature], ["occurred_at", c.occurred_at], ["extent", c.extent],
+      ["location", c.location], ["likely_impact", c.likely_impact]
+    ];
+    return pairs.filter(([, v]) => !_hasValue(v)).map(([k]) => k);
+  }
+
+  function missingForBoardReport(c) {
+    const pairs = [
+      ["nature", c.nature], ["extent", c.extent], ["location", c.location],
+      ["likely_impact", c.likely_impact], ["mitigation", c.mitigation],
+      ["cause_findings", c.cause_findings], ["remedial_measures", c.remedial_measures]
+    ];
+    return pairs.filter(([, v]) => !_hasValue(v)).map(([k]) => k);
+  }
+
+  function draftPrincipalNotice(c) {
+    return `${HEADER}
+Subject: Important notice about your personal data
+
+What happened
+${_val(c.nature, "what happened, in plain words")}. This happened around ${_when(c)}.
+${_val(c.extent, "how much data and what kinds of data were involved")}.
+
+What this could mean for you
+${_val(c.consequences_for_principals, "the likely consequences for the person")}
+
+What we are doing about it
+${_bullets(c.mitigation, "steps taken or being taken to reduce the risk")}
+
+What you can do now
+${_bullets(c.protective_steps, "steps the person can take to protect themselves")}
+
+If you have questions
+${_val(c.contact, "business contact who can answer questions")}
+
+Send this through the person's user account or the contact method they registered (Rule 7(1)).
+`;
+  }
+
+  function draftBoardInitial(c) {
+    return `${HEADER}
+To: Data Protection Board of India
+Subject: Intimation of personal data breach, case ${c.case_id}
+Became aware: ${fmt(c.became_aware_at)}
+
+Nature of the breach
+${_val(c.nature, "nature of the breach")}
+
+Extent
+${_val(c.extent, "extent of the breach")}
+
+Timing
+${_when(c)}
+
+Location
+${_val(c.location, "systems or places where the breach occurred")}
+
+Likely impact
+${_val(c.likely_impact, "likely impact")}
+
+A detailed report will follow within 72 hours of awareness, by ${fmt(boardReportDeadline(c))}.
+`;
+  }
+
+  function draftBoardReport(c) {
+    const s = intimationSummary(c);
+    const chanKeys = Object.keys(s.channels).sort();
+    const channels = chanKeys.length > 0 ? chanKeys.map((k) => `${k}: ${s.channels[k]}`).join(", ") : "none recorded";
+    const tlItems = timeline(c);
+    const tl = tlItems.length > 0
+      ? tlItems.map((e) => `- ${fmt(e.at)}: ${e.text}`).join("\n")
+      : "- [TO FILL: key events with times]";
+    return `${HEADER}
+To: Data Protection Board of India
+Subject: Detailed report on personal data breach, case ${c.case_id}
+Became aware: ${fmt(c.became_aware_at)}   Report due: ${fmt(boardReportDeadline(c))}
+
+1. Updated description of the breach
+${_val(c.nature, "nature of the breach")}
+Extent: ${_val(c.extent, "extent")}. Location: ${_val(c.location, "location")}.
+Likely impact: ${_val(c.likely_impact, "likely impact")}
+
+2. Broad facts of the events, circumstances and reasons
+${tl}
+
+3. Measures taken or proposed to reduce the risk
+${_bullets(c.mitigation, "mitigation measures")}
+
+4. Findings about the person who caused the breach
+${_val(c.cause_findings, "findings, or 'none identified yet'")}
+
+5. Remedial measures to prevent it happening again
+${_bullets(c.remedial_measures, "remedial measures")}
+
+6. Report on the notices given to affected people
+Affected: ${s.affected}. Notified: ${s.notified}. Failed: ${s.failed}. Not yet reached: ${s.pending}.
+Channels: ${channels}
+`;
+  }
+
+  root.Breach72 = {
+    BOARD_REPORT_HOURS,
+    CERT_IN_HOURS,
+    MILESTONES,
+    ORDER,
+    parseTime,
+    addHours,
+    fmt,
+    toIso,
+    normalizeCase,
+    boardReportDeadline,
+    timeLeftMs,
+    doneAt,
+    timeline,
+    intimationSummary,
+    checklist,
+    statusText,
+    missingForPrincipal,
+    missingForBoardInitial,
+    missingForBoardReport,
+    draftPrincipalNotice,
+    draftBoardInitial,
+    draftBoardReport
+  };
+})(typeof globalThis !== "undefined" ? globalThis : window);
+/* BREACH72_ENGINE_END */
+  </script>
+
+  <script>
+(function () {
+  "use strict";
+  const B = window.Breach72;
+
+  let activeTab = "principal";
+  let stateEvents = [];
+  let stateIntimations = [];
+
+  const el = (id) => document.getElementById(id);
+
+  function localValToIso(localVal, tz) {
+    if (!localVal) return "";
+    return localVal.length === 16 ? `${localVal}:00${tz}` : `${localVal}${tz}`;
+  }
+
+  function isoToLocalVal(isoStr) {
+    if (!isoStr) return "";
+    const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(isoStr.trim());
+    return m ? `${m[1]}T${m[2]}` : "";
+  }
+
+  function extractTz(isoStr) {
+    if (!isoStr) return "+05:30";
+    if (isoStr.endsWith("Z")) return "+00:00";
+    const m = /([+-]\d{2}:\d{2})$/.exec(isoStr.trim());
+    return m ? m[1] : "+05:30";
+  }
+
+  function linesToList(val) {
+    return val.split("\n").map((s) => s.trim()).filter(Boolean);
+  }
+
+  function currentNowIso() {
+    const tz = el("tz-offset").value;
+    if (el("live-now-toggle").checked) {
+      const m = /^([+-])(\d{2}):(\d{2})$/.exec(tz);
+      const offsetMin = (m[1] === "-" ? -1 : 1) * (parseInt(m[2], 10) * 60 + parseInt(m[3], 10));
+      return B.toIso({ ms: Date.now(), offsetMinutes: offsetMin });
+    }
+    const v = el("now-dt").value || el("aware-dt").value || "2027-06-01T13:00";
+    return localValToIso(v, tz);
+  }
+
+  function buildCaseObject() {
+    const tz = el("tz-offset").value;
+    const awareLocal = el("aware-dt").value || "2027-06-01T09:00";
+    const affRaw = el("f-affected").value.trim();
+    const biHrs = Math.max(1, parseInt(el("target-board-initial").value, 10) || 4);
+    const prHrs = Math.max(1, parseInt(el("target-principals").value, 10) || 24);
+    return B.normalizeCase({
+      case_id: el("case-id").value.trim() || "INC-2027-001",
+      became_aware_at: localValToIso(awareLocal, tz),
+      nature: el("f-nature").value.trim(),
+      occurred_at: el("occurred-dt").value ? localValToIso(el("occurred-dt").value, tz) : "",
+      location: el("f-location").value.trim(),
+      extent: el("f-extent").value.trim(),
+      affected_count: affRaw !== "" ? parseInt(affRaw, 10) : null,
+      likely_impact: el("f-impact").value.trim(),
+      data_categories: [],
+      consequences_for_principals: el("f-consequences").value.trim(),
+      mitigation: linesToList(el("f-mitigation").value),
+      protective_steps: linesToList(el("f-protective").value),
+      contact: el("f-contact").value.trim(),
+      cause_findings: el("f-cause").value.trim(),
+      remedial_measures: linesToList(el("f-remedial").value),
+      cert_in_applicable: el("cert-in-toggle").checked,
+      extension_until: el("ext-dt").value ? localValToIso(el("ext-dt").value, tz) : "",
+      internal_hours: { board_initial: biHrs, principals: prHrs },
+      events: stateEvents.slice(),
+      intimations: stateIntimations.slice()
+    });
+  }
+
+  function loadCaseIntoForm(c, simulatedNowIso) {
+    const tz = extractTz(c.became_aware_at);
+    if ([...el("tz-offset").options].some((o) => o.value === tz)) {
+      el("tz-offset").value = tz;
+    }
+    el("case-id").value = c.case_id || "INC-2027-001";
+    el("aware-dt").value = isoToLocalVal(c.became_aware_at) || "2027-06-01T09:00";
+    if (simulatedNowIso) {
+      el("live-now-toggle").checked = false;
+      el("now-dt").value = isoToLocalVal(simulatedNowIso);
+    }
+    el("occurred-dt").value = isoToLocalVal(c.occurred_at || "");
+    el("ext-dt").value = isoToLocalVal(c.extension_until || "");
+    el("cert-in-toggle").checked = Boolean(c.cert_in_applicable);
+    el("target-board-initial").value = (c.internal_hours && c.internal_hours.board_initial) || 4;
+    el("target-principals").value = (c.internal_hours && c.internal_hours.principals) || 24;
+    el("f-nature").value = c.nature || "";
+    el("f-extent").value = c.extent || "";
+    el("f-affected").value = c.affected_count !== null && c.affected_count !== undefined ? String(c.affected_count) : "";
+    el("f-location").value = c.location || "";
+    el("f-impact").value = c.likely_impact || "";
+    el("f-consequences").value = c.consequences_for_principals || "";
+    el("f-mitigation").value = (c.mitigation || []).join("\n");
+    el("f-protective").value = (c.protective_steps || []).join("\n");
+    el("f-contact").value = c.contact || "";
+    el("f-cause").value = c.cause_findings || "";
+    el("f-remedial").value = (c.remedial_measures || []).join("\n");
+    stateEvents = (c.events || []).slice();
+    stateIntimations = (c.intimations || []).slice();
+    render();
+  }
+
+  function renderHighlightedDraft(text) {
+    const box = el("draft-preview");
+    box.textContent = "";
+    const parts = text.split(/(\[TO FILL:[^\]]*\])/g);
+    for (const part of parts) {
+      if (part.startsWith("[TO FILL:")) {
+        const mark = document.createElement("mark");
+        mark.className = "to-fill";
+        mark.textContent = part;
+        box.appendChild(mark);
+      } else {
+        box.appendChild(document.createTextNode(part));
+      }
+    }
+  }
+
+  function getActiveDraft(c) {
+    if (activeTab === "board-initial") {
+      return { text: B.draftBoardInitial(c), missing: B.missingForBoardInitial(c) };
+    }
+    if (activeTab === "board-report") {
+      return { text: B.draftBoardReport(c), missing: B.missingForBoardReport(c) };
+    }
+    return { text: B.draftPrincipalNotice(c), missing: B.missingForPrincipal(c) };
+  }
+
+  function render() {
+    el("now-dt").disabled = el("live-now-toggle").checked;
+    let c;
+    let nowIso;
+    try {
+      c = buildCaseObject();
+      nowIso = currentNowIso();
+    } catch (_e) {
+      return;
+    }
+
+    const leftMs = B.timeLeftMs(c, nowIso);
+    const deadlineFmt = B.fmt(B.boardReportDeadline(c));
+    const banner = el("clock-banner");
+    banner.classList.remove("is-overdue", "is-soon");
+
+    if (leftMs >= 0) {
+      const sec = Math.trunc(leftMs / 1000);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      el("clock-headline").textContent = `${h}h ${m}m left to file the detailed report with the Board`;
+      if (leftMs <= 6 * 3600000) banner.classList.add("is-soon");
+    } else {
+      const sec = Math.trunc(-leftMs / 1000);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      el("clock-headline").textContent = `OVERDUE by ${h}h ${m}m: ask the Board in writing about an extension`;
+      banner.classList.add("is-overdue");
+    }
+    el("clock-subline").textContent =
+      `Case ${c.case_id} · Aware: ${B.fmt(c.became_aware_at)} · Reference Now: ${B.fmt(nowIso)} · Board 72h Deadline: ${deadlineFmt}` +
+      (c.extension_until ? " (Board extension)" : "");
+
+    const rows = B.checklist(c, nowIso);
+    const biRow = rows.find((r) => r.key === "board_initial");
+    const prRow = rows.find((r) => r.key === "principals");
+    const ciRow = rows.find((r) => r.key === "cert_in");
+
+    const targetsEl = el("clock-targets");
+    targetsEl.textContent = "";
+    const chipSpecs = [
+      ["Board initial (internal target, not a legal limit)", biRow.due_fmt || "-"],
+      ["Principals (internal target, not a legal limit)", prRow.due_fmt || "-"]
+    ];
+    if (c.cert_in_applicable) {
+      chipSpecs.push(["CERT-In 6h deadline (separate from DPDP)", ciRow.due_fmt || "-"]);
+    }
+    for (const [title, val] of chipSpecs) {
+      const div = document.createElement("div");
+      div.className = "target-chip";
+      const st = document.createElement("strong");
+      st.textContent = val;
+      div.appendChild(document.createTextNode(title));
+      div.appendChild(st);
+      targetsEl.appendChild(div);
+    }
+
+    // Checklist
+    const listEl = el("milestone-list");
+    listEl.textContent = "";
+    for (const r of rows) {
+      const li = document.createElement("li");
+      const cls = r.state.replace(/\s+/g, "-").replace("/", "");
+      li.className = `milestone-item state-${cls}`;
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = `ms-${r.key}`;
+      cb.checked = r.state === "done";
+      cb.disabled = r.state === "n/a";
+      cb.setAttribute("aria-label", r.label);
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          stateEvents.push({
+            at: currentNowIso(),
+            text: `Completed: ${r.label}`,
+            by: "",
+            milestone: r.key
+          });
+        } else {
+          stateEvents = stateEvents.filter((ev) => ev.milestone !== r.key);
+        }
+        render();
+      });
+
+      const body = document.createElement("div");
+      body.className = "ms-body";
+
+      const top = document.createElement("div");
+      top.className = "ms-top";
+
+      const lbl = document.createElement("label");
+      lbl.className = "ms-title";
+      lbl.htmlFor = `ms-${r.key}`;
+      lbl.textContent = r.label;
+
+      const badge = document.createElement("span");
+      badge.className = `badge b-${cls}`;
+      badge.textContent = r.state;
+
+      top.append(lbl, badge);
+
+      const sub = document.createElement("div");
+      sub.className = "ms-sub";
+      const duePart = r.due_fmt ? `${r.kind}: ${r.due_fmt}` : r.kind;
+      const donePart = r.done_at ? ` · Done at ${r.done_at}` : "";
+      sub.textContent = `${r.rule} · ${duePart}${donePart}`;
+
+      body.append(top, sub);
+      li.append(cb, body);
+      listEl.appendChild(li);
+    }
+
+    // Active Draft
+    const draft = getActiveDraft(c);
+    renderHighlightedDraft(draft.text);
+    el("missing-bar").textContent = draft.missing.length === 0
+      ? "All template fields for this draft are filled. Review with your privacy or legal contact before sending."
+      : `${draft.missing.length} placeholder(s) remaining ([TO FILL: ...]): ${draft.missing.join(", ")}`;
+  }
+
+  async function copyText(str, statusId, msg) {
+    const target = el(statusId);
+    try {
+      await navigator.clipboard.writeText(str);
+      target.textContent = msg;
+    } catch (_err) {
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      target.textContent = msg;
+    }
+    setTimeout(() => { target.textContent = ""; }, 2500);
+  }
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeTab = btn.getAttribute("data-tab");
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.setAttribute("aria-selected", b === btn ? "true" : "false");
+      });
+      render();
+    });
+  });
+
+  el("preset-sample").addEventListener("click", () => {
+    loadCaseIntoForm({
+      case_id: "INC-2027-001",
+      became_aware_at: "2027-06-01T09:00:00+05:30",
+      occurred_at: "2027-05-31T22:15:00+05:30",
+      nature: "Misconfigured signup-exports object storage bucket",
+      extent: "About 1,200 users: names and email addresses (no passwords or payment cards)",
+      affected_count: 1200,
+      location: "ap-south-1 cloud storage bucket",
+      likely_impact: "Targeted phishing risk to affected users",
+      consequences_for_principals: "You may receive phishing emails pretending to be from our support team.",
+      mitigation: ["Locked public access to the bucket", "Rotated storage service credentials"],
+      protective_steps: ["Ignore unexpected emails asking for OTPs or passwords", "Report suspicious messages to our privacy desk"],
+      contact: "Privacy Desk — test@example.com",
+      cause_findings: "Deployment script removed bucket policy; access logs under review",
+      remedial_measures: ["Enforce organization-wide block-public-access guardrail in CI"],
+      cert_in_applicable: false,
+      extension_until: "",
+      internal_hours: { board_initial: 4, principals: 24 },
+      events: [{ at: "2027-06-01T09:20:00+05:30", text: "Bucket locked and access logs archived", by: "oncall", milestone: "contain" }],
+      intimations: []
+    }, "2027-06-01T13:00:00+05:30");
+  });
+
+  el("preset-certin").addEventListener("click", () => {
+    loadCaseIntoForm({
+      case_id: "INC-2027-042",
+      became_aware_at: "2027-01-30T20:00:00+05:30",
+      occurred_at: "2027-01-30T18:10:00+05:30",
+      nature: "Unauthorized API token use on customer export endpoint",
+      extent: "450 fictional test accounts: phone numbers and order IDs",
+      affected_count: 450,
+      location: "Production API gateway (Mumbai region)",
+      likely_impact: "Potential social engineering calls to affected customers",
+      consequences_for_principals: "You may receive unsolicited calls referencing an old order ID.",
+      mitigation: ["Revoked compromised API token", "Enabled IP allowlist on export endpoint"],
+      protective_steps: ["Never share OTPs over phone calls"],
+      contact: "Incident Response Contact — test@example.com",
+      cause_findings: "Leaked CI secret in internal test repo",
+      remedial_measures: ["Add pre-commit secret scanning and short-lived OIDC tokens"],
+      cert_in_applicable: true,
+      extension_until: "2027-02-04T20:00:00+05:30",
+      internal_hours: { board_initial: 4, principals: 24 },
+      events: [
+        { at: "2027-01-30T20:30:00+05:30", text: "Token revoked and logs preserved", by: "secops", milestone: "contain" }
+      ],
+      intimations: []
+    }, "2027-01-31T01:00:00+05:30");
+  });
+
+  el("preset-blank").addEventListener("click", () => {
+    loadCaseIntoForm({
+      case_id: "INC-2027-001",
+      became_aware_at: "2027-06-01T09:00:00+05:30",
+      internal_hours: { board_initial: 4, principals: 24 },
+      events: [],
+      intimations: []
+    }, "2027-06-01T10:00:00+05:30");
+  });
+
+  el("copy-draft-btn").addEventListener("click", () => {
+    const c = buildCaseObject();
+    copyText(getActiveDraft(c).text, "copy-status", "Copied active DRAFT notice.");
+  });
+
+  el("copy-status-btn").addEventListener("click", () => {
+    const c = buildCaseObject();
+    copyText(B.statusText(c, currentNowIso()), "io-status", "Copied CLI status text.");
+  });
+
+  el("download-json-btn").addEventListener("click", () => {
+    const c = buildCaseObject();
+    const blob = new Blob([JSON.stringify(c, null, 2) + "\n"], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${c.case_id.toLowerCase().replace(/[^a-z0-9_-]+/g, "-") || "case"}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    el("io-status").textContent = "Downloaded CLI-compatible case.json.";
+    setTimeout(() => { el("io-status").textContent = ""; }, 2500);
+  });
+
+  el("import-json-btn").addEventListener("click", () => el("import-file-input").click());
+  el("import-file-input").addEventListener("change", (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = B.normalizeCase(JSON.parse(String(reader.result)));
+        loadCaseIntoForm(parsed, null);
+        el("io-status").textContent = `Imported ${file.name}.`;
+      } catch (err) {
+        el("io-status").textContent = `Import failed: ${err.message}`;
+      }
+      setTimeout(() => { el("io-status").textContent = ""; }, 3000);
+    };
+    reader.readAsText(file);
+    ev.target.value = "";
+  });
+
+  el("print-btn").addEventListener("click", () => window.print());
+
+  document.querySelectorAll("input, select, textarea").forEach((node) => {
+    if (node.id === "import-file-input") return;
+    node.addEventListener("input", render);
+    node.addEventListener("change", render);
+  });
+
+  setInterval(() => {
+    if (el("live-now-toggle").checked) render();
+  }, 30000);
+
+  // Start with the fictional S3 sample loaded so evaluators can inspect immediately
+  el("preset-sample").click();
+})();
+  </script>
+</body>
+</html>

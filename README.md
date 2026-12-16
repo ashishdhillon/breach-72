@@ -1,5 +1,7 @@
 # breach-72
 
+**[Try it online](https://ashishdhillon.github.io/breach-72/)** — interactive 72-hour Rule 7 clock, 7-milestone checklist, and draft notice builder. Runs locally in your browser; nothing is sent anywhere.
+
 This is an engineering tool, not legal advice. Check the Act and Rules text and talk to a privacy or legal professional before relying on it.
 
 `breach-72` is a zero-dependency Python library and CLI that turns a personal data breach into a 72-hour clock, a milestone checklist, and draft notices aligned with Rule 7 of India's DPDP Rules, 2025 (main obligations apply from 13 May 2027). It tracks when you became aware of an incident, records timeline events and notifications using internal user IDs, and prints plain-language drafts with `[TO FILL: ...]` placeholders for every missing fact.
