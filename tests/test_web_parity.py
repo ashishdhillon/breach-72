@@ -187,3 +187,66 @@ def test_web_privacy_and_copy_rules():
 
     assert "<fieldset>" in html and "<legend>" in html
     assert 'aria-live="polite"' in html
+
+
+def test_web_v2_utc_certin_and_intimation_parity():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not available in PATH")
+
+    c = BreachCase(
+        "INC-2027-077",
+        "2027-01-30T20:00:00+05:30",
+        nature="Exposed API gateway logs",
+        occurred_at="2027-01-30T18:15:00+05:30",
+        location="Mumbai API cluster",
+        extent="3 fictional accounts",
+        affected_count=3,
+        likely_impact="Session replay risk",
+        mitigation=["Revoked keys"],
+        contact="test@example.com",
+        cert_in_applicable=True,
+    )
+    c.record_intimation("user-1", "email", "2027-01-30T21:00:00+05:30", ok=True)
+    c.record_intimation("user-2", "sms", "2027-01-30T21:05:00+05:30", ok=False)
+    c.record_intimation("user-2", "email", "2027-01-30T21:20:00+05:30", ok=True)
+
+    engine_js = _extract_engine_js()
+    runner = (
+        engine_js
+        + "\n"
+        + "const raw = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
+        + "const B = globalThis.Breach72;\n"
+        + "const c = B.normalizeCase(raw);\n"
+        + "process.stdout.write(JSON.stringify({\n"
+        + "  aware_utc: B.fmtUtc(c.became_aware_at),\n"
+        + "  certin_dl_local: B.fmt(B.certInDeadline(c)),\n"
+        + "  certin_dl_utc: B.fmtUtc(B.certInDeadline(c)),\n"
+        + "  pst_utc: B.fmtUtc('2026-12-31T20:30:00-08:00'),\n"
+        + "  summary: B.intimationSummary(c),\n"
+        + "  certin_draft: B.draftCertInNotice(c),\n"
+        + "  certin_missing: B.missingForCertIn(c),\n"
+        + "  board_report: B.draftBoardReport(c)\n"
+        + "}));\n"
+    )
+    proc = subprocess.run(
+        [node, "-e", runner],
+        input=c.to_json(),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    res = json.loads(proc.stdout)
+
+    assert res["aware_utc"] == "2027-01-30 14:30 UTC"
+    assert res["certin_dl_local"] == "2027-01-31 02:00 +0530"
+    assert res["certin_dl_utc"] == "2027-01-30 20:30 UTC"
+    assert res["pst_utc"] == "2027-01-01 04:30 UTC"
+    assert res["summary"] == c.intimation_summary()
+    assert res["summary"]["notified"] == 2
+    assert res["summary"]["failed"] == 0
+    assert res["summary"]["pending"] == 1
+    assert res["certin_missing"] == []
+    assert "DRAFT: review with your privacy or legal contact before sending." in res["certin_draft"]
+    assert "2027-01-31 02:00 +0530 (2027-01-30 20:30 UTC)" in res["certin_draft"]
+    assert res["board_report"] == draft_board_report(c)

@@ -342,6 +342,90 @@
       font-size: 0.83rem;
       color: var(--muted);
     }
+    .utc-sub {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    @media (max-width: 560px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.6rem;
+      text-align: center;
+    }
+    .kpi-box .kpi-val {
+      display: block;
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      line-height: 1.2;
+    }
+    .kpi-box .kpi-lbl {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .kpi-box.kpi-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+    .kpi-box.kpi-err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink); }
+    .kpi-box.kpi-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+    .log-list {
+      list-style: none;
+      margin: 0.75rem 0 0;
+      padding: 0;
+      display: grid;
+      gap: 0.45rem;
+    }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      font-size: 0.86rem;
+    }
+    .log-item-main { flex: 1; min-width: 0; }
+    .log-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 0.15rem;
+    }
+    .log-actions {
+      display: flex;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+    .btn-xs {
+      padding: 0.22rem 0.5rem;
+      font-size: 0.76rem;
+      border-radius: 6px;
+    }
+    .inline-form {
+      display: grid;
+      gap: 0.55rem;
+      padding: 0.75rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .channel-summary {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+    }
     footer {
       margin-top: 2rem;
       padding-top: 1rem;
@@ -435,6 +519,10 @@
               <input type="checkbox" id="cert-in-toggle">
               <span>CERT-In 6-hour rule applicable (separate from DPDP)</span>
             </label>
+            <label class="check-label" for="dual-tz-toggle">
+              <input type="checkbox" id="dual-tz-toggle" checked>
+              <span>Show UTC alongside case timezone</span>
+            </label>
           </div>
 
           <fieldset>
@@ -522,14 +610,98 @@
             </div>
           </div>
         </section>
+
+        <section class="card" aria-labelledby="timeline-heading">
+          <h2 id="timeline-heading">4. Event Timeline <span class="hint">(Populates 72h Report Section 2)</span></h2>
+          <div class="inline-form no-print">
+            <div class="form-grid form-grid-2">
+              <div>
+                <label class="field-label" for="tl-at">Event time <span class="hint">(blank = Reference Now)</span></label>
+                <input type="datetime-local" id="tl-at">
+              </div>
+              <div>
+                <label class="field-label" for="tl-milestone">Link milestone <span class="hint">(optional)</span></label>
+                <select id="tl-milestone">
+                  <option value="">None (general event)</option>
+                  <option value="contain">contain — Contain &amp; preserve logs</option>
+                  <option value="assess">assess — Establish nature &amp; impact</option>
+                  <option value="board_initial">board_initial — Initial Board notice</option>
+                  <option value="principals">principals — Notify affected people</option>
+                  <option value="cert_in">cert_in — CERT-In 6h report</option>
+                  <option value="board_report">board_report — Detailed 72h report</option>
+                  <option value="review">review — Remedial measures</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid form-grid-2">
+              <div>
+                <label class="field-label" for="tl-text">What happened</label>
+                <input type="text" id="tl-text" placeholder="e.g. Revoked leaked token and snapshot logs">
+              </div>
+              <div>
+                <label class="field-label" for="tl-by">Recorded by <span class="hint">(optional)</span></label>
+                <input type="text" id="tl-by" placeholder="e.g. oncall, secops">
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="primary" id="tl-add-btn">Add timeline event</button>
+              <span id="tl-status" class="status-msg" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+          <ul id="timeline-list" class="log-list" aria-live="polite"></ul>
+        </section>
+
+        <section class="card" aria-labelledby="intimations-heading">
+          <h2 id="intimations-heading">5. Data Principal Intimation Tracker <span class="hint">(Populates 72h Report Section 6)</span></h2>
+          <p class="hint" style="margin:0 0 0.65rem;">
+            Use opaque internal IDs (for example <code>user-1</code>), never names, emails, or phone numbers. Each person counts once by their latest attempt.
+          </p>
+          <div id="int-kpis" class="kpi-strip" aria-live="polite"></div>
+          <div id="int-channels" class="channel-summary" aria-live="polite"></div>
+          <div class="inline-form no-print">
+            <div class="form-grid form-grid-2">
+              <div>
+                <label class="field-label" for="int-principal">Opaque Principal ID</label>
+                <input type="text" id="int-principal" placeholder="e.g. user-1">
+              </div>
+              <div>
+                <label class="field-label" for="int-channel">Channel</label>
+                <select id="int-channel">
+                  <option value="email">email</option>
+                  <option value="sms">sms</option>
+                  <option value="in_app">in_app</option>
+                  <option value="portal">portal</option>
+                  <option value="other">other</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="int-at">Attempt time <span class="hint">(blank = Reference Now)</span></label>
+                <input type="datetime-local" id="int-at">
+              </div>
+              <div>
+                <label class="field-label" for="int-ok">Delivery status</label>
+                <select id="int-ok">
+                  <option value="true">ok (delivered)</option>
+                  <option value="false">failed (retry needed)</option>
+                </select>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="primary" id="int-add-btn">Record intimation attempt</button>
+              <span id="int-status" class="status-msg" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+          <ul id="intimation-list" class="log-list" aria-live="polite"></ul>
+        </section>
       </div>
 
       <section class="card" aria-labelledby="drafts-heading">
-        <h2 id="drafts-heading">4. Live DRAFT Notices</h2>
+        <h2 id="drafts-heading">6. Live DRAFT Notices</h2>
         <div class="btn-row" role="tablist" aria-label="Notice draft selector">
           <button type="button" class="tab-btn" role="tab" id="tab-principal" data-tab="principal" aria-selected="true">Principal (Rule 7(1))</button>
           <button type="button" class="tab-btn" role="tab" id="tab-board-initial" data-tab="board-initial" aria-selected="false">Board Initial (Rule 7(2)(a))</button>
           <button type="button" class="tab-btn" role="tab" id="tab-board-report" data-tab="board-report" aria-selected="false">Board 72h Report (Rule 7(2)(b))</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-cert-in" data-tab="cert-in" aria-selected="false">CERT-In 6h (2022 Directions)</button>
         </div>
 
         <div id="missing-bar" class="missing-bar" aria-live="polite"></div>
@@ -926,6 +1098,67 @@ Channels: ${channels}
 `;
   }
 
+  function fmtUtc(t) {
+    const dt = parseTime(t);
+    const u = new Date(dt.ms);
+    const y = u.getUTCFullYear();
+    const mo = _pad2(u.getUTCMonth() + 1);
+    const d = _pad2(u.getUTCDate());
+    const hh = _pad2(u.getUTCHours());
+    const mm = _pad2(u.getUTCMinutes());
+    return `${y}-${mo}-${d} ${hh}:${mm} UTC`;
+  }
+
+  function certInDeadline(c) {
+    return addHours(parseTime(c.became_aware_at), CERT_IN_HOURS);
+  }
+
+  function missingForCertIn(c) {
+    const pairs = [
+      ["nature", c.nature],
+      ["occurred_at", c.occurred_at],
+      ["location", c.location],
+      ["extent", c.extent],
+      ["mitigation", c.mitigation],
+      ["contact", c.contact]
+    ];
+    return pairs.filter(([, v]) => !_hasValue(v)).map(([k]) => k);
+  }
+
+  function draftCertInNotice(c) {
+    const dl = certInDeadline(c);
+    const scopeNote = c.cert_in_applicable
+      ? "CERT-In 6-hour reporting is marked applicable for this case (separate from DPDP Rule 7)."
+      : "Note: 'CERT-In 6-hour rule applicable' is currently unchecked. Enable it in Section 1 if this incident type is covered under the CERT-In Directions, 2022.";
+    return `${HEADER}
+To: Indian Computer Emergency Response Team (CERT-In)
+Subject: Cyber security incident report (6-hour window), case ${c.case_id}
+Became aware: ${fmt(c.became_aware_at)} (${fmtUtc(c.became_aware_at)})
+6-hour reporting window ends: ${fmt(dl)} (${fmtUtc(dl)})
+
+${scopeNote}
+
+1. Incident summary / nature
+${_val(c.nature, "nature of the cyber security incident")}
+
+2. Occurrence timing
+${_when(c)}${c.occurred_at ? ` (${fmtUtc(c.occurred_at)})` : ""}
+
+3. Affected systems and location
+${_val(c.location, "systems, applications, or cloud regions affected")}
+
+4. Extent and observed impact
+${_val(c.extent, "scope and data or systems involved")}
+Likely impact: ${_val(c.likely_impact, "likely operational or data impact")}
+
+5. Containment and mitigation actions taken
+${_bullets(c.mitigation, "containment and mitigation steps taken")}
+
+6. Point of contact
+${_val(c.contact, "incident response contact details")}
+`;
+  }
+
   root.Breach72 = {
     BOARD_REPORT_HOURS,
     CERT_IN_HOURS,
@@ -934,9 +1167,11 @@ Channels: ${channels}
     parseTime,
     addHours,
     fmt,
+    fmtUtc,
     toIso,
     normalizeCase,
     boardReportDeadline,
+    certInDeadline,
     timeLeftMs,
     doneAt,
     timeline,
@@ -946,9 +1181,11 @@ Channels: ${channels}
     missingForPrincipal,
     missingForBoardInitial,
     missingForBoardReport,
+    missingForCertIn,
     draftPrincipalNotice,
     draftBoardInitial,
-    draftBoardReport
+    draftBoardReport,
+    draftCertInNotice
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);
 /* BREACH72_ENGINE_END */
@@ -1076,12 +1313,23 @@ Channels: ${channels}
     }
   }
 
+  function fmtDual(t) {
+    if (!t) return "-";
+    const base = B.fmt(t);
+    if (!el("dual-tz-toggle") || !el("dual-tz-toggle").checked) return base;
+    const utc = B.fmtUtc(t);
+    return base.endsWith("+0000") ? base : `${base} (${utc})`;
+  }
+
   function getActiveDraft(c) {
     if (activeTab === "board-initial") {
       return { text: B.draftBoardInitial(c), missing: B.missingForBoardInitial(c) };
     }
     if (activeTab === "board-report") {
       return { text: B.draftBoardReport(c), missing: B.missingForBoardReport(c) };
+    }
+    if (activeTab === "cert-in") {
+      return { text: B.draftCertInNotice(c), missing: B.missingForCertIn(c) };
     }
     return { text: B.draftPrincipalNotice(c), missing: B.missingForPrincipal(c) };
   }
@@ -1115,8 +1363,9 @@ Channels: ${channels}
       el("clock-headline").textContent = `OVERDUE by ${h}h ${m}m: ask the Board in writing about an extension`;
       banner.classList.add("is-overdue");
     }
+    const deadlineDual = fmtDual(B.boardReportDeadline(c));
     el("clock-subline").textContent =
-      `Case ${c.case_id} · Aware: ${B.fmt(c.became_aware_at)} · Reference Now: ${B.fmt(nowIso)} · Board 72h Deadline: ${deadlineFmt}` +
+      `Case ${c.case_id} · Aware: ${fmtDual(c.became_aware_at)} · Reference Now: ${fmtDual(nowIso)} · Board 72h Deadline: ${deadlineDual}` +
       (c.extension_until ? " (Board extension)" : "");
 
     const rows = B.checklist(c, nowIso);
@@ -1127,11 +1376,11 @@ Channels: ${channels}
     const targetsEl = el("clock-targets");
     targetsEl.textContent = "";
     const chipSpecs = [
-      ["Board initial (internal target, not a legal limit)", biRow.due_fmt || "-"],
-      ["Principals (internal target, not a legal limit)", prRow.due_fmt || "-"]
+      ["Board initial (internal target, not a legal limit)", biRow.due ? fmtDual(biRow.due) : "-"],
+      ["Principals (internal target, not a legal limit)", prRow.due ? fmtDual(prRow.due) : "-"]
     ];
     if (c.cert_in_applicable) {
-      chipSpecs.push(["CERT-In 6h deadline (separate from DPDP)", ciRow.due_fmt || "-"]);
+      chipSpecs.push(["CERT-In 6h deadline (separate from DPDP)", ciRow.due ? fmtDual(ciRow.due) : "-"]);
     }
     for (const [title, val] of chipSpecs) {
       const div = document.createElement("div");
@@ -1190,13 +1439,145 @@ Channels: ${channels}
 
       const sub = document.createElement("div");
       sub.className = "ms-sub";
-      const duePart = r.due_fmt ? `${r.kind}: ${r.due_fmt}` : r.kind;
-      const donePart = r.done_at ? ` · Done at ${r.done_at}` : "";
+      const duePart = r.due ? `${r.kind}: ${fmtDual(r.due)}` : r.kind;
+      const donePart = r.done_at ? ` · Done at ${fmtDual(r.done_at)}` : "";
       sub.textContent = `${r.rule} · ${duePart}${donePart}`;
 
       body.append(top, sub);
       li.append(cb, body);
       listEl.appendChild(li);
+    }
+
+    // Event Timeline list
+    const tlEl = el("timeline-list");
+    tlEl.textContent = "";
+    const sortedEvents = B.timeline(c);
+    if (sortedEvents.length === 0) {
+      const emptyLi = document.createElement("li");
+      emptyLi.className = "hint";
+      emptyLi.textContent = "No timeline events recorded yet. Add events above to populate Section 2 of the 72-hour Board report.";
+      tlEl.appendChild(emptyLi);
+    } else {
+      for (const ev of sortedEvents) {
+        const li = document.createElement("li");
+        li.className = "log-item";
+        const main = document.createElement("div");
+        main.className = "log-item-main";
+        const titleDiv = document.createElement("div");
+        titleDiv.textContent = ev.text;
+        const metaDiv = document.createElement("div");
+        metaDiv.className = "log-meta";
+        const bits = [fmtDual(ev.at)];
+        if (ev.by) bits.push(`by ${ev.by}`);
+        if (ev.milestone) bits.push(`milestone: ${ev.milestone}`);
+        metaDiv.textContent = bits.join(" · ");
+        main.append(titleDiv, metaDiv);
+
+        const acts = document.createElement("div");
+        acts.className = "log-actions no-print";
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "btn-xs";
+        rmBtn.textContent = "Remove";
+        rmBtn.addEventListener("click", () => {
+          const idx = stateEvents.findIndex(
+            (x) => x.at === ev.at && x.text === ev.text && (x.milestone || "") === (ev.milestone || "")
+          );
+          if (idx >= 0) stateEvents.splice(idx, 1);
+          render();
+        });
+        acts.appendChild(rmBtn);
+        li.append(main, acts);
+        tlEl.appendChild(li);
+      }
+    }
+
+    // Data Principal Intimation Tracker
+    const summary = B.intimationSummary(c);
+    const kpiEl = el("int-kpis");
+    kpiEl.textContent = "";
+    const kpis = [
+      ["Affected", summary.affected, ""],
+      ["Notified", summary.notified, "kpi-ok"],
+      ["Failed", summary.failed, summary.failed > 0 ? "kpi-err" : ""],
+      ["Pending", summary.pending, summary.pending > 0 ? "kpi-warn" : ""]
+    ];
+    for (const [label, val, cls] of kpis) {
+      const box = document.createElement("div");
+      box.className = `kpi-box ${cls}`.trim();
+      const vSpan = document.createElement("span");
+      vSpan.className = "kpi-val";
+      vSpan.textContent = String(val);
+      const lSpan = document.createElement("span");
+      lSpan.className = "kpi-lbl";
+      lSpan.textContent = label;
+      box.append(vSpan, lSpan);
+      kpiEl.appendChild(box);
+    }
+    const chEntries = Object.entries(summary.channels).sort((a, b) => a[0].localeCompare(b[0]));
+    el("int-channels").textContent = chEntries.length
+      ? `Latest-attempt channels: ${chEntries.map(([k, v]) => `${k}: ${v}`).join(", ")}`
+      : "No intimation attempts recorded yet.";
+
+    const intEl = el("intimation-list");
+    intEl.textContent = "";
+    const sortedInts = stateIntimations
+      .map((item, origIdx) => ({ item, origIdx }))
+      .sort((a, b) => B.parseTime(a.item.at).ms - B.parseTime(b.item.at).ms);
+    for (const { item, origIdx } of sortedInts) {
+      const li = document.createElement("li");
+      li.className = "log-item";
+      const main = document.createElement("div");
+      main.className = "log-item-main";
+      const topLine = document.createElement("div");
+      const codeEl = document.createElement("code");
+      codeEl.textContent = item.principal;
+      const badge = document.createElement("span");
+      badge.className = `badge ${item.ok ? "b-done" : "b-overdue"}`;
+      badge.style.marginLeft = "0.45rem";
+      badge.textContent = item.ok ? "ok" : "failed";
+      topLine.append(codeEl, document.createTextNode(` via ${item.channel}`), badge);
+
+      const metaDiv = document.createElement("div");
+      metaDiv.className = "log-meta";
+      metaDiv.textContent = fmtDual(item.at);
+      main.append(topLine, metaDiv);
+
+      const acts = document.createElement("div");
+      acts.className = "log-actions no-print";
+      if (!item.ok) {
+        const retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.className = "btn-xs";
+        retryBtn.textContent = "Retry OK";
+        retryBtn.addEventListener("click", () => {
+          const prevMs = B.parseTime(item.at).ms;
+          const nowMs = B.parseTime(currentNowIso()).ms;
+          const tz = el("tz-offset").value;
+          const m = /^([+-])(\d{2}):(\d{2})$/.exec(tz);
+          const offMin = (m[1] === "-" ? -1 : 1) * (parseInt(m[2], 10) * 60 + parseInt(m[3], 10));
+          const retryMs = Math.max(nowMs, prevMs + 60000);
+          stateIntimations.push({
+            principal: item.principal,
+            channel: item.channel,
+            at: B.toIso({ ms: retryMs, offsetMinutes: offMin }),
+            ok: true
+          });
+          render();
+        });
+        acts.appendChild(retryBtn);
+      }
+      const rmBtn = document.createElement("button");
+      rmBtn.type = "button";
+      rmBtn.className = "btn-xs";
+      rmBtn.textContent = "Remove";
+      rmBtn.addEventListener("click", () => {
+        stateIntimations.splice(origIdx, 1);
+        render();
+      });
+      acts.appendChild(rmBtn);
+      li.append(main, acts);
+      intEl.appendChild(li);
     }
 
     // Active Draft
@@ -1253,8 +1634,14 @@ Channels: ${channels}
       cert_in_applicable: false,
       extension_until: "",
       internal_hours: { board_initial: 4, principals: 24 },
-      events: [{ at: "2027-06-01T09:20:00+05:30", text: "Bucket locked and access logs archived", by: "oncall", milestone: "contain" }],
-      intimations: []
+      events: [
+        { at: "2027-06-01T09:20:00+05:30", text: "Bucket locked and access logs archived", by: "oncall", milestone: "contain" },
+        { at: "2027-06-01T10:15:00+05:30", text: "Confirmed 1,200 fictional signup records exposed; no passwords or payment data", by: "secops", milestone: "assess" }
+      ],
+      intimations: [
+        { principal: "user-1", channel: "email", at: "2027-06-01T11:30:00+05:30", ok: true },
+        { principal: "user-2", channel: "sms", at: "2027-06-01T11:35:00+05:30", ok: false }
+      ]
     }, "2027-06-01T13:00:00+05:30");
   });
 
@@ -1334,6 +1721,50 @@ Channels: ${channels}
     };
     reader.readAsText(file);
     ev.target.value = "";
+  });
+
+  el("tl-add-btn").addEventListener("click", () => {
+    const text = el("tl-text").value.trim();
+    if (!text) {
+      el("tl-status").textContent = "Enter an event description first.";
+      setTimeout(() => { el("tl-status").textContent = ""; }, 2500);
+      return;
+    }
+    const tz = el("tz-offset").value;
+    const atVal = el("tl-at").value ? localValToIso(el("tl-at").value, tz) : currentNowIso();
+    stateEvents.push({
+      at: atVal,
+      text: text,
+      by: el("tl-by").value.trim(),
+      milestone: el("tl-milestone").value
+    });
+    el("tl-text").value = "";
+    el("tl-by").value = "";
+    el("tl-milestone").value = "";
+    el("tl-status").textContent = "Added timeline event.";
+    setTimeout(() => { el("tl-status").textContent = ""; }, 2000);
+    render();
+  });
+
+  el("int-add-btn").addEventListener("click", () => {
+    const principal = el("int-principal").value.trim();
+    if (!principal) {
+      el("int-status").textContent = "Enter an opaque principal ID (e.g. user-1).";
+      setTimeout(() => { el("int-status").textContent = ""; }, 2500);
+      return;
+    }
+    const tz = el("tz-offset").value;
+    const atVal = el("int-at").value ? localValToIso(el("int-at").value, tz) : currentNowIso();
+    stateIntimations.push({
+      principal: principal,
+      channel: el("int-channel").value,
+      at: atVal,
+      ok: el("int-ok").value === "true"
+    });
+    el("int-principal").value = "";
+    el("int-status").textContent = `Recorded attempt for ${principal}.`;
+    setTimeout(() => { el("int-status").textContent = ""; }, 2000);
+    render();
   });
 
   el("print-btn").addEventListener("click", () => window.print());
